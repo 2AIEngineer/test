@@ -1,0 +1,51 @@
+```
+  Oui, très facilement — toute la tuyauterie (stack.keycloak: external, proxy webui-services-proxy dynamique, PKCE S256, synchronisation des
+  groupes gaia-*) est déjà prête pour ça.
+  Voici exactement comment procéder dès que tu reçois l'URL et les identifiants du Keycloak sandbox de la banque :
+  ──────
+  1. Ce que l'équipe IAM / DSI doit configurer dans leur Keycloak sandbox
+  (Référence complète dans docs/core/USER_AUTH_AND_GROUP.md)
+
+  • Client OIDC confidentiel (Client authentication: ON, Standard flow: ON, PKCE S256) → ils te fournissent client_id, client_secret et l'URL
+  de découverte https://<keycloak-sandbox>/realms/<realm>/.well-known/openid-configuration.
+  • Valid Redirect URI : http://localhost:3001/oauth/oidc/callback (pour ton test sur le ZBook).
+  • Web Origins : http://localhost:3001.
+  • Mapper de groupes : claim groups inclus dans ID Token, Access Token et UserInfo, avec Full group path = OFF (doit renvoyer gaia-end-users,
+  pas /gaia-end-users).
+  • Groupes : au moins un des 5 groupes Gaia assigné à ton compte de test (gaia-end-users, gaia-dev-users, gaia-creative-users, gaia-admin-
+  viewers, gaia-admin-operators) — sinon Open WebUI refuse la connexion (403).
+  ──────
+  2. Ce que tu changes sur le ZBook (3 fichiers, 0 ligne de code)
+  1. Dans config/environments/dev.yaml :
+    stack:
+      keycloak: external          # coupe le Keycloak local
+
+    open_webui:
+      enable_oauth_signup: true
+      openid_provider_url: https://<keycloak-sandbox>/realms/<realm>/.well-known/openid-configuration
+      openid_redirect_uri: http://localhost:3001/oauth/oidc/callback
+      oauth_provider_name: Keycloak Saham Bank
+  (Rien à toucher côté proxy : env_render.py ajoute automatiquement le nom d'hôte exact du Keycloak sandbox dans
+  OPEN_WEBUI_SERVICES_ALLOWED_HOSTS de webui-services-proxy, et s'il pointe sur une IP privée 10.x/172.x/192.168.x, il est joint en direct
+  sans passer par McAfee.)
+  2. Dans .env : remplace OAUTH_CLIENT_ID et OAUTH_CLIENT_SECRET par ceux fournis par la banque.
+  3. Applique et redémarre :
+    make config
+    make infra-up       # arrête le keycloak local, met à jour webui-services-proxy et open-webui
+    make infra-health
+  Puis ouvre http://localhost:3001 et clique sur le bouton Keycloak Saham Bank.
+  ──────
+  3. Le seul point de vigilance à vérifier dès que tu auras l'URL : le certificat TLS interne
+
+  Si le Keycloak sandbox utilise un certificat signé par la PKI interne Saham Bank (très probable, comme pour Nexus), le conteneur open-webui
+  n'a pas encore la CA interne montée dans son magasin TLS et renverra SSL: CERTIFICATE_VERIFY_FAILED.
+
+  Dès que tu reçois l'URL, lance simplement sur le ZBook :
+
+    make infra-build-ca-check HOST=<keycloak-sandbox>:443
+
+  Si le certificat est signé par la CA interne (et non une CA publique), préviens-moi : j'ajouterai immédiatement le montage propre du bundle
+  CA interne sur open-webui (comme on l'a fait pour les builds Nexus) pour que le TLS reste 100 % vérifié.
+
+
+```
