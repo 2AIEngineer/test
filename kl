@@ -1,0 +1,20 @@
+```
+    # Exporte les certificats CA (racine + intermédiaires) de la chaîne Nexus depuis le magasin Windows en PEM
+    $tcp = New-Object System.Net.Sockets.TcpClient("nexus-dev.sgmaroc.root.net", 443)
+    $ssl = New-Object System.Net.Security.SslStream($tcp.GetStream(), $false, { $true })
+    $ssl.AuthenticateAsClient("nexus-dev.sgmaroc.root.net")
+    $chain = New-Object System.Security.Cryptography.X509Certificates.X509Chain
+    [void]$chain.Build((New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($ssl.RemoteCertificate)))
+    $pem = ($chain.ChainElements | Select-Object -Skip 1 | ForEach-Object {
+        "-----BEGIN CERTIFICATE-----`n" +
+        [Convert]::ToBase64String($_.Certificate.RawData, "InsertLineBreaks") +
+        "`n-----END CERTIFICATE-----"
+    }) -join "`n"
+    Set-Content -Path "config/infra/build-ca/saham-nexus-ca.crt" -Value $pem -Encoding Ascii
+    $ssl.Dispose(); $tcp.Dispose()
+
+    # Vérifie que la chaîne TLS de Nexus est 100 % valide, puis lance le build
+    make infra-build-ca-check HOST=nexus-dev.sgmaroc.root.net:443
+    make infra-build
+
+```
