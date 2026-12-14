@@ -1,0 +1,11 @@
+```
+    docker compose --project-directory . `
+      -f deploy/compose/base.yaml `
+      -f deploy/compose/services/web-search-proxy.yaml `
+      -f deploy/compose/services/web-fetch-proxy.yaml `
+      -f deploy/compose/services/webui-dns-resolver.yaml `
+      --env-file var/config.env --env-file .env build `
+      --build-arg HTTP_PROXY="http://<user>:<mdp>@<IP_10_x_x_x>:8080" `
+      --build-arg HTTPS_PROXY="http://<user>:<mdp>@<IP_10_x_x_x>:8080" `
+      web-search-proxy web-fetch-proxy webui-dns-resolver
+```
