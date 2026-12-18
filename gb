@@ -69,4 +69,7 @@
   Puis vérifier que GAIA_ADMIN_DB_PASSWORD est renseigné dans .env, lancer make config && make infra-build && make infra-up → le portail sera
   accessible sur /admin-gaia/ (sans la page Sécurité Web).
 
+
+3ef0e0b8d227e660a897683ef51d82716ef1bfb33e16ff1823f37bd7507994eb
+
 ```
