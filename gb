@@ -70,6 +70,31 @@
   accessible sur /admin-gaia/ (sans la page Sécurité Web).
 
 
+  ```
+      # 1. Ce que web.yaml déclare vraiment
+    Select-String -Path config\open-webui\platform\web.yaml -Pattern "serp"
+
+    # 2. Toutes les lignes SERPAPI dans .env (détecte un doublon en fin de fichier)
+    Get-Content .env | Select-String -Pattern "SERPAPI" | ForEach-Object {
+      $k, $v = $_.Line -split "=", 2
+      $v = $v.Trim()
+      if ($v.Length -ge 8) { "$k = $($v.Substring(0,4))...$($v.Substring($v.Length-4)) (len=$($v.Length))" } else { "$k = '$v'" }
+    }
+
+    # 3. Variable d'environnement Windows (prioritaire sur .env dans owctl !)
+    foreach ($name in "WEB_SEARCH_SERPAPI_KEY", "SERPAPI_API_KEY") {
+      $v = [Environment]::GetEnvironmentVariable($name)
+      if ($v) { "ENV $name = $($v.Substring(0,[Math]::Min(4,$v.Length)))...$($v.Substring([Math]::Max(0,$v.Length-4)))" } else { "ENV $name =
+      (absente)" }
+    }
+
+    # 4. Valeur réellement stockée dans PostgreSQL (table config d'Open WebUI)
+    docker exec gaia-postgres-1 psql -U postgres -d openwebui -c "SELECT key, left(value::text, 6) AS debut, right(value::text, 6) AS fin,
+    length(value::text) AS len FROM config WHERE key LIKE 'web.search.serp%';"
+
+  ```
+
+
 
 
 ```
