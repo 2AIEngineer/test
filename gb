@@ -101,5 +101,23 @@
 
 
 
+  $url = "https://votre-url-api-microsoft-web-iq"
+
+try {
+    $response = Invoke-WebRequest -Uri $url -Method Get -TimeoutSec 10 -UseBasicParsing -ErrorAction Stop
+    Write-Host "API accessible - Code HTTP : $($response.StatusCode)" -ForegroundColor Green
+}
+catch {
+    if ($_.Exception.Response) {
+        $statusCode = [int]$_.Exception.Response.StatusCode
+        Write-Host "L'API est joignable mais a répondu avec le code HTTP : $statusCode" -ForegroundColor Yellow
+    }
+    else {
+        Write-Host "API totalement inaccessible : $($_.Exception.Message)" -ForegroundColor Red
+    }
+}
+
+
+
 
 ```
