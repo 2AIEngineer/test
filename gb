@@ -120,4 +120,23 @@ catch {
 
 
 
+
+$url = "https://votre-url-api-microsoft-web-iq"
+$proxy = "http://adresse-de-corp-proxy:port"
+
+try {
+    $response = Invoke-WebRequest -Uri $url -Method Get -UseBasicParsing -Proxy $proxy -ProxyUseDefaultCredentials -TimeoutSec 10 -ErrorAction Stop
+    Write-Host "API accessible - Code HTTP : $($response.StatusCode)" -ForegroundColor Green
+}
+catch {
+    if ($_.Exception.Response) {
+        $statusCode = [int]$_.Exception.Response.StatusCode
+        Write-Host "Proxy passé ! Code HTTP renvoyé par Microsoft : $statusCode" -ForegroundColor Yellow
+    }
+    else {
+        Write-Host "Erreur : $($_.Exception.Message)" -ForegroundColor Red
+    }
+}
+
+
 ```
