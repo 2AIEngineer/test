@@ -139,4 +139,23 @@ catch {
 }
 
 
+
+
+$reg = "nexus-dev.sgmaroc.root.net:18443"
+$images = @(
+  "minio/minio:RELEASE.2025-09-07T16-13-09Z",
+  "minio/minio:latest",
+  "pgsty/minio:RELEASE.2026-08-04T00-00-00Z",
+  "chainguard/minio:latest",
+  "rustfs/rustfs:1.1.0",
+  "nginx:1.30.9-alpine",
+  "ghcr.io/open-webui/open-webui:v0.14.3"
+)
+foreach ($i in $images) {
+  foreach ($ref in @("$reg/$i", $i)) {
+    docker pull -q $ref *> $null
+    if ($LASTEXITCODE -eq 0) { "OK    $ref" } else { "ECHEC $ref" }
+  }
+}
+
 ```
