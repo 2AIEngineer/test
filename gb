@@ -158,4 +158,39 @@ foreach ($i in $images) {
   }
 }
 
+
+
+Commande PowerShell prête à exécuter
+
+    $SRC = "C:\chemin\vers\saham-web-engine-dev"   # dossier dézippé du ZIP GitHub
+    $DST = "C:\chemin\vers\saham-web-engine"       # votre ancien dossier local (branche dev)
+
+    # 1. Sauvegarder l'ancien .env à part pour y relire vos 3-4 clés externes, puis le retirer
+    Copy-Item "$DST\.env" "$DST\.env.bak" -ErrorAction SilentlyContinue
+    Remove-Item "$DST\.env" -ErrorAction SilentlyContinue
+
+    # 2. Miroir complet (supprime les fichiers obsolètes, garde .git, .env.bak, .venv et build-ca)
+    robocopy $SRC $DST /MIR /XD ".git" ".venv" "var" "$DST\config\infra\build-ca" /XF ".env" ".env.bak" ".gaia_env"
+    # (Note : sous robocopy, les codes de sortie 0 à 7 signifient succès)
+
+  Ensuite, dans $DST :
+
+    cd $DST
+
+    # 3. Recréer un .env 100 % propre (puis recopier BIFROST_API_KEY_OPENAI, CORP_PROXY_URL, WEB_SEARCH_SERPER_KEY depuis .env.bak)
+    make env VALUE=dev
+    make infra-env
+
+  Après avoir reporté vos clés dans .env (en laissant OWCTL_BOT_API_KEY= vide) :
+
+    # 4. Vérifier la config + générer les 4 vues compose.{gaia,infra,docgen,docling}.ro.yaml
+    make config
+
+    # 5. Synchroniser uv, builder les 3 images locales, démarrer les 4 stacks et appliquer owctl
+    make setup
+
+  (Si bifrost échoue au 1er démarrage derrière le proxy sans DNS public : make infra-init-bifrost, puis make up et make webui-apply. Enfin,
+  supprimer .env.bak une fois les clés reportées — il est déjà ignoré par .gitignore.)
+
+
 ```
